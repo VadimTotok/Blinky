@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Blinky</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- Welcome screen -->
+<div id="welcome-screen" class="welcome-overlay hidden">
+  <h2>Welcome / Добро пожаловать</h2>
+
+  <div class="warning-box" data-i18n="welcome.autostart_warning">
+    Autostart is enabled by default. You can disable it later in settings.
+  </div>
+
+  <button class="lang-btn" onclick="selectLanguage('en')">English</button>
+  <button class="lang-btn" onclick="selectLanguage('ru')">Русский</button>
+</div>
+
+<!-- Main dashboard -->
+<div id="dashboard" class="dashboard hidden">
+  <div class="titlebar">
+    <span>Blinky</span>
+    <div class="win-controls">
+      <button class="win-btn" onclick="toggleSettings()" title="Settings">⚙</button>
+      <button class="win-btn close" onclick="quitApp()" title="Close">×</button>
+    </div>
+  </div>
+  <div class="content">
+    <div id="state-label" data-i18n="state.work">WORK</div>
+    <h1 id="timer">--:--</h1>
+    <div class="buttons">
+      <button id="btn-pause" onclick="togglePause()" data-i18n="btn.pause">Pause</button>
+      <button id="btn-reset" onclick="resetTimer()" data-i18n="btn.reset">Reset</button>
+      <button id="btn-break" class="primary" onclick="toggleBreak()" data-i18n="btn.break">Break</button>
+    </div>
+  </div>
+</div>
+
+<!-- Settings -->
+<div id="settings-view" class="settings-view hidden">
+  <label>
+    <span data-i18n="settings.lang">Language:</span>
+    <div class="custom-select" id="lang-dropdown">
+      <div class="select-trigger" onclick="toggleLangDropdown()">
+        <span id="current-lang-text">English</span>
+        <span style="font-size: 10px;">▼</span>
+      </div>
+      <div class="select-options hidden" id="lang-options">
+        <div class="select-option" onclick="selectLangOption('en')">English</div>
+        <div class="select-option" onclick="selectLangOption('ru')">Русский</div>
+      </div>
+    </div>
+  </label>
+
+  <label>
+    <span data-i18n="settings.work">Work time (min):</span>
+    <input type="number" id="set-work" value="20" min="1" step="1">
+  </label>
+
+  <label>
+    <span data-i18n="settings.break">Break time (sec):</span>
+    <input type="number" id="set-break" value="20" min="1" step="1">
+  </label>
+
+  <label>
+    <span data-i18n="settings.afk">AFK threshold (min):</span>
+    <input type="number" id="set-afk" value="3" min="0" step="1">
+  </label>
+
+  <div class="checkbox-container" onclick="toggleAutostart()">
+    <input type="checkbox" id="set-autostart">
+    <span data-i18n="settings.autostart">Run at system startup</span>
+  </div>
+
+  <div class="settings-actions">
+    <button class="btn-cancel" onclick="toggleSettings()" data-i18n="btn.cancel">Cancel</button>
+    <button class="btn-save" onclick="saveSettings()" data-i18n="btn.save">Save</button>
+  </div>
+</div>
+
+<!-- Break overlay -->
+<div id="overlay" class="hidden">
+  <canvas id="overlay-canvas"></canvas>
+  <div class="overlay-ui" id="phase1-ui">
+    <h1 id="break-timer">20</h1>
+    <p data-i18n="overlay.phase1">Follow the dot without turning your head</p>
+  </div>
+  <div class="skip-hint" data-i18n="overlay.skip">Press Esc twice to skip</div>
+</div>
+
+<!-- Distance focus phase -->
+<div id="distance-mode" class="distance-mode hidden">
+  <h2 data-i18n="overlay.phase2_title">Look into the distance</h2>
+  <p data-i18n="overlay.phase2_desc">Find the furthest object in the room or outside the window.<br>Try to relax your eyes.</p>
+  <h1 id="distance-timer">10</h1>
+  <div class="skip-hint" data-i18n="overlay.skip">Press Esc twice to skip</div>
+</div>
+
+<script src="main.js"></script>
+</body>
+</html>

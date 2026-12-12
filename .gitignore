@@ -1,0 +1,29 @@
+# Build artifacts
+build/bin/
+build/darwin/
+build/windows/
+build/linux/
+blinky
+blinky.exe
+*.AppImage
+
+# Go binaries
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+
+# IDE and OS files
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Environment variables
+.env
+
+# Node modules (если в будущем добавите npm)
+node_modules/
