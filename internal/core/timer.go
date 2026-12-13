@@ -39,6 +39,7 @@ type TimerEngine interface {
 	State() State
 	Remaining() time.Duration
 	Subscribe(ch chan<- State) (unsubscribe func())
+	ForcePreBreak() error
 }
 
 type Config struct {

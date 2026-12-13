@@ -238,3 +238,12 @@ func (e *engine) notifyLocked() {
 		}
 	}
 }
+
+func (e *engine) ForcePreBreak() error {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	e.paused = false
+	e.pausedUntil = time.Time{}
+	e.enterPreBreakLocked()
+	return nil
+}

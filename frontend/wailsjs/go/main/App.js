@@ -62,6 +62,10 @@ export function SkipBreak() {
   return window['go']['main']['App']['SkipBreak']();
 }
 
+export function SkipWorkPhase() {
+  return window['go']['main']['App']['SkipWorkPhase']();
+}
+
 export function StartBreak() {
   return window['go']['main']['App']['StartBreak']();
 }

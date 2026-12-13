@@ -379,3 +379,7 @@ async function resetTimer() {
 async function quitApp() {
   try { await window.go.main.App.Quit(); } catch (error) {}
 }
+
+async function skipWork() {
+    try { await window.go.main.App.SkipWorkPhase(); } catch (error) {}
+}

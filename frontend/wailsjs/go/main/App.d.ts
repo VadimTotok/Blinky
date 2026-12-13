@@ -31,4 +31,6 @@ export function SetLanguage(arg1:string):Promise<void>;
 
 export function SkipBreak():Promise<void>;
 
+export function SkipWorkPhase():Promise<void>;
+
 export function StartBreak():Promise<void>;

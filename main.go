@@ -11,6 +11,7 @@ import (
 	"blinky/internal/config"
 	"blinky/internal/core"
 	"blinky/internal/timer"
+	"blinky/internal/wm"
 
 	"github.com/emersion/go-autostart"
 	"github.com/wailsapp/wails/v2"
@@ -72,12 +73,18 @@ func (a *App) GetState() string    { return a.engine.State().String() }
 func (a *App) Pause(minutes int) { _ = a.engine.Pause(time.Duration(minutes) * time.Minute) }
 func (a *App) Resume()           { _ = a.engine.Resume() }
 func (a *App) Reset()            { _ = a.engine.Reset() }
+
 func (a *App) StartBreak() {
 	cfg := config.LoadOrDefault()
 	_ = a.engine.ForceBreak(cfg.Timer.ShortBreakDuration)
 }
-func (a *App) SkipBreak()        { _ = a.engine.SkipBreak() }
-func (a *App) Quit()             { runtime.Quit(a.ctx) }
+
+func (a *App) SkipWorkPhase() {
+	_ = a.engine.ForcePreBreak()
+}
+
+func (a *App) SkipBreak() { _ = a.engine.SkipBreak() }
+func (a *App) Quit()      { runtime.Quit(a.ctx) }
 
 func (a *App) ResizeWindow(width, height int) {
 	if a.ctx != nil {
@@ -141,7 +148,9 @@ func main() {
 			case <-ctx.Done():
 				return
 			case <-ticker.C:
-				if app.ctx == nil { continue }
+				if app.ctx == nil {
+					continue
+				}
 				state := eng.State()
 				isPreBreak := state == core.StatePreBreak
 				isBreak := state == core.StateBreak
@@ -152,13 +161,24 @@ func main() {
 						Body:  "Take a break in 10 seconds. / Перерыв через 10 секунд.",
 					})
 				}
+
 				if isBreak && !wasBreak {
+					runtime.WindowShow(app.ctx)
+					runtime.WindowUnminimise(app.ctx)
 					runtime.WindowSetAlwaysOnTop(app.ctx, true)
-					runtime.WindowFullscreen(app.ctx)
+
+					go func() {
+						time.Sleep(150 * time.Millisecond)
+						if err := wm.ForceFocusAndFullscreen("Blinky", "blinky"); err != nil {
+							log.Printf("wm focus: %v", err)
+							runtime.WindowFullscreen(app.ctx)
+						}
+					}()
 				} else if !isBreak && wasBreak {
 					runtime.WindowUnfullscreen(app.ctx)
 					runtime.WindowSetAlwaysOnTop(app.ctx, false)
 				}
+
 				wasPreBreak = isPreBreak
 				wasBreak = isBreak
 			}
