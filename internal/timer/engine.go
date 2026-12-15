@@ -15,6 +15,7 @@ type engine struct {
 	remaining time.Duration
 	cfg       core.Config
 	detector  core.ActivityDetector
+	skipped   bool
 
 	timer   *time.Timer
 	timerCh <-chan time.Time
@@ -112,6 +113,7 @@ func (e *engine) enterPreBreakLocked() {
 func (e *engine) enterBreakLocked(d time.Duration) {
 	e.state = core.StateBreak
 	e.remaining = d
+	e.skipped = false
 	e.resetTimerLocked(e.remaining)
 	e.notifyLocked()
 }
@@ -186,9 +188,16 @@ func (e *engine) SkipBreak() error {
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	if e.state == core.StateBreak || e.state == core.StatePreBreak {
+		e.skipped = true
 		e.enterWorkingLocked()
 	}
 	return nil
+}
+
+func (e *engine) WasSkipped() bool {
+	e.mu.RLock()
+	defer e.mu.RUnlock()
+	return e.skipped
 }
 
 func (e *engine) ForceBreak(d time.Duration) error {

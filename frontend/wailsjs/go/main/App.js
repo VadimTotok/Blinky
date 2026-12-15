@@ -18,6 +18,10 @@ export function GetState() {
   return window['go']['main']['App']['GetState']();
 }
 
+export function GetTodayStats() {
+  return window['go']['main']['App']['GetTodayStats']();
+}
+
 export function IsAutostartEnabled() {
   return window['go']['main']['App']['IsAutostartEnabled']();
 }

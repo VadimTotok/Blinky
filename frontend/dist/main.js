@@ -1,3 +1,4 @@
+// --- TRANSLATION DICTIONARIES ---
 const i18n = {
   en: {
     "state.work": "WORK",
@@ -9,7 +10,7 @@ const i18n = {
     "btn.break": "Break",
     "btn.skip": "Skip",
     "btn.save": "Save",
-    "btn.cancel": "Cancel",
+    "btn.cancel": "Back",
     "settings.lang": "Language:",
     "settings.work": "Work time (min):",
     "settings.break": "Break time (sec):",
@@ -20,7 +21,11 @@ const i18n = {
     "overlay.phase1": "Follow the dot without turning your head",
     "overlay.phase2_title": "Look into the distance",
     "overlay.phase2_desc": "Find the furthest object in the room or outside the window.<br>Try to relax your eyes.",
-    "overlay.skip": "Press Esc twice to skip"
+    "overlay.skip": "Press Esc twice to skip",
+    "stats.title": "Today's Stats",
+    "stats.taken": "Breaks taken:",
+    "stats.skipped": "Breaks skipped:",
+    "stats.work": "Time worked:"
   },
   ru: {
     "state.work": "РАБОТА",
@@ -32,7 +37,7 @@ const i18n = {
     "btn.break": "Перерыв",
     "btn.skip": "Пропустить",
     "btn.save": "Сохранить",
-    "btn.cancel": "Отмена",
+    "btn.cancel": "Назад",
     "settings.lang": "Язык:",
     "settings.work": "Время работы (мин):",
     "settings.break": "Время перерыва (сек):",
@@ -43,7 +48,11 @@ const i18n = {
     "overlay.phase1": "Следите за точкой, не поворачивая головы",
     "overlay.phase2_title": "Смотрите вдаль",
     "overlay.phase2_desc": "Найдите самый дальний объект в комнате или за окном.<br>Постарайтесь расслабить глаза.",
-    "overlay.skip": "Нажмите Esc дважды, чтобы пропустить"
+    "overlay.skip": "Нажмите Esc дважды, чтобы пропустить",
+    "stats.title": "Статистика за сегодня",
+    "stats.taken": "Сделано перерывов:",
+    "stats.skipped": "Пропущено перерывов:",
+    "stats.work": "Время работы:"
   }
 };
 
@@ -52,6 +61,7 @@ let currentState = 'working';
 let isOverlayActive = false;
 let isAnimating = false;
 let isSettingsOpen = false;
+let isStatsOpen = false;
 let isUpdatingUI = false;
 let audioCtx = null;
 let lastPreBreakBeep = 0;
@@ -192,7 +202,7 @@ function playBeep() {
 }
 
 async function updateUI() {
-  if (isSettingsOpen || isUpdatingUI) return;
+  if (isSettingsOpen || isStatsOpen || isUpdatingUI) return;
   const welcomeScreen = document.getElementById('welcome-screen');
   if (!welcomeScreen.classList.contains('hidden')) return;
 
@@ -304,6 +314,8 @@ function stopAnimation() {
 
 async function toggleSettings() {
   isSettingsOpen = !isSettingsOpen;
+  if (isSettingsOpen && isStatsOpen) toggleStats(); // Закрываем статистику, если открыты настройки
+
   const dashboard = document.getElementById('dashboard');
   const settings = document.getElementById('settings-view');
 
@@ -319,7 +331,6 @@ async function toggleSettings() {
 
       dashboard.classList.add('hidden');
       settings.classList.remove('hidden');
-
       await window.go.main.App.ResizeWindow(320, 340);
     } else {
       dashboard.classList.remove('hidden');
@@ -328,6 +339,34 @@ async function toggleSettings() {
       await window.go.main.App.ResizeWindow(320, 240);
     }
   } catch (error) { console.error('Failed to toggle settings:', error); }
+}
+
+async function toggleStats() {
+  isStatsOpen = !isStatsOpen;
+  if (isStatsOpen && isSettingsOpen) toggleSettings(); // Закрываем настройки, если открыта статистика
+
+  const dashboard = document.getElementById('dashboard');
+  const statsView = document.getElementById('stats-view');
+
+  try {
+    if (isStatsOpen) {
+      const s = await window.go.main.App.GetTodayStats();
+      document.getElementById('stat-taken').textContent = s.breaksTaken;
+      document.getElementById('stat-skipped').textContent = s.breaksSkipped;
+
+      const hours = Math.floor(s.workSeconds / 3600);
+      const mins = Math.floor((s.workSeconds % 3600) / 60);
+      document.getElementById('stat-work').textContent = `${hours}h ${mins}m`;
+
+      dashboard.classList.add('hidden');
+      statsView.classList.remove('hidden');
+      await window.go.main.App.ResizeWindow(320, 300);
+    } else {
+      dashboard.classList.remove('hidden');
+      statsView.classList.add('hidden');
+      await window.go.main.App.ResizeWindow(320, 240);
+    }
+  } catch (error) { console.error('Failed to toggle stats:', error); }
 }
 
 async function toggleAutostart() {
@@ -372,14 +411,14 @@ async function toggleBreak() {
   } catch (error) {}
 }
 
+async function skipWork() {
+  try { await window.go.main.App.SkipWorkPhase(); } catch (error) {}
+}
+
 async function resetTimer() {
   try { await window.go.main.App.Reset(); } catch (error) {}
 }
 
 async function quitApp() {
   try { await window.go.main.App.Quit(); } catch (error) {}
-}
-
-async function skipWork() {
-    try { await window.go.main.App.SkipWorkPhase(); } catch (error) {}
 }

@@ -10,6 +10,7 @@ import (
 	"blinky/internal/activity"
 	"blinky/internal/config"
 	"blinky/internal/core"
+	"blinky/internal/stats"
 	"blinky/internal/timer"
 	"blinky/internal/wm"
 
@@ -28,6 +29,7 @@ type App struct {
 	engine    core.TimerEngine
 	ctx       context.Context
 	autostart *autostart.App
+	tracker   *stats.Tracker
 }
 
 func (a *App) startup(ctx context.Context) {
@@ -110,6 +112,15 @@ func (a *App) SaveSettings(workMin, breakSec, afkMin int) {
 	_ = a.engine.Reset()
 }
 
+func (a *App) GetTodayStats() map[string]int {
+	today := a.tracker.GetToday()
+	return map[string]int{
+		"breaksTaken":   today.BreaksTaken,
+		"breaksSkipped": today.BreaksSkipped,
+		"workSeconds":   today.WorkSeconds,
+	}
+}
+
 func main() {
 	cfg := config.LoadOrDefault()
 	det := activity.New()
@@ -126,10 +137,38 @@ func main() {
 		_ = autoApp.Enable()
 	}
 
-	app := &App{engine: eng, autostart: autoApp}
+	tracker := stats.NewTracker()
+	app := &App{engine: eng, autostart: autoApp, tracker: tracker}
 
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
+
+	go func() {
+		stateCh := make(chan core.State, 10)
+		unsub := eng.Subscribe(stateCh)
+		defer unsub()
+
+		lastState := eng.State()
+		ticker := time.NewTicker(1 * time.Second)
+		defer ticker.Stop()
+
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case newState := <-stateCh:
+				if lastState == core.StateBreak && newState == core.StateWorking {
+					tracker.RecordBreak(false)
+				}
+				lastState = newState
+
+			case <-ticker.C:
+				if eng.State() == core.StateWorking {
+					tracker.AddWorkTime(1)
+				}
+			}
+		}
+	}()
 
 	go func() {
 		if err := eng.Start(ctx); err != nil && err != context.Canceled {

@@ -9,6 +9,8 @@ export function GetSettings():Promise<Record<string, number>>;
 
 export function GetState():Promise<string>;
 
+export function GetTodayStats():Promise<Record<string, number>>;
+
 export function IsAutostartEnabled():Promise<boolean>;
 
 export function IsFirstLaunch():Promise<boolean>;
