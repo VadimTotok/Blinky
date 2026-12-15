@@ -1,4 +1,4 @@
-// --- TRANSLATION DICTIONARIES ---
+// --- TRANSLATIONS ---
 const i18n = {
   en: {
     "state.work": "WORK",
@@ -9,23 +9,37 @@ const i18n = {
     "btn.reset": "Reset",
     "btn.break": "Break",
     "btn.skip": "Skip",
+    "btn.snooze": "Snooze 5m",
     "btn.save": "Save",
-    "btn.cancel": "Back",
-    "settings.lang": "Language:",
-    "settings.work": "Work time (min):",
-    "settings.break": "Break time (sec):",
-    "settings.afk": "AFK threshold (min):",
+    "btn.cancel": "Cancel",
+    "btn.back": "Back",
+    "settings.title": "Settings",
+    "settings.lang": "Language",
+    "settings.work": "Work time (min)",
+    "settings.break": "Break time (sec)",
+    "settings.afk": "AFK threshold (min)",
     "settings.autostart": "Run at system startup",
+    "settings.break_mode": "Break display",
+    "settings.break_mode.fullscreen": "Fullscreen overlay",
+    "settings.break_mode.compact": "Compact window",
     "settings.invalid": "Please enter valid settings values.",
     "welcome.autostart_warning": "Autostart is enabled by default. You can disable it later in settings.",
     "overlay.phase1": "Follow the dot without turning your head",
     "overlay.phase2_title": "Look into the distance",
-    "overlay.phase2_desc": "Find the furthest object in the room or outside the window.<br>Try to relax your eyes.",
+    "overlay.phase2_desc": "Find the furthest object in the room or outside the window. Relax your eyes.",
     "overlay.skip": "Press Esc twice to skip",
-    "stats.title": "Today's Stats",
-    "stats.taken": "Breaks taken:",
-    "stats.skipped": "Breaks skipped:",
-    "stats.work": "Time worked:"
+    "stats.title": "Today",
+    "stats.streak": "day streak",
+    "stats.best": "Best",
+    "stats.taken": "Taken",
+    "stats.skipped": "Skipped",
+    "stats.snoozed": "Snoozed",
+    "stats.balance": "Time balance",
+    "stats.work": "Screen time",
+    "stats.break": "Break time",
+    "stats.longest": "Longest session",
+    "stats.heatmap": "Skips by hour",
+    "stats.snooze_avg": "Avg snooze"
   },
   ru: {
     "state.work": "РАБОТА",
@@ -36,23 +50,37 @@ const i18n = {
     "btn.reset": "Сброс",
     "btn.break": "Перерыв",
     "btn.skip": "Пропустить",
+    "btn.snooze": "Отложить 5м",
     "btn.save": "Сохранить",
-    "btn.cancel": "Назад",
-    "settings.lang": "Язык:",
-    "settings.work": "Время работы (мин):",
-    "settings.break": "Время перерыва (сек):",
-    "settings.afk": "Порог AFK (мин):",
+    "btn.cancel": "Отмена",
+    "btn.back": "Назад",
+    "settings.title": "Настройки",
+    "settings.lang": "Язык",
+    "settings.work": "Время работы (мин)",
+    "settings.break": "Время перерыва (сек)",
+    "settings.afk": "Порог AFK (мин)",
     "settings.autostart": "Запускать при входе в систему",
-    "settings.invalid": "Пожалуйста, введите корректные значения настроек.",
-    "welcome.autostart_warning": "Автозапуск включён по умолчанию. Вы сможете отключить его в настройках.",
+    "settings.break_mode": "Режим перерыва",
+    "settings.break_mode.fullscreen": "Полноэкранный оверлей",
+    "settings.break_mode.compact": "Компактное окно",
+    "settings.invalid": "Введите корректные значения.",
+    "welcome.autostart_warning": "Автозапуск включён по умолчанию. Его можно отключить в настройках.",
     "overlay.phase1": "Следите за точкой, не поворачивая головы",
     "overlay.phase2_title": "Смотрите вдаль",
-    "overlay.phase2_desc": "Найдите самый дальний объект в комнате или за окном.<br>Постарайтесь расслабить глаза.",
+    "overlay.phase2_desc": "Найдите самый дальний объект в комнате или за окном. Расслабьте глаза.",
     "overlay.skip": "Нажмите Esc дважды, чтобы пропустить",
-    "stats.title": "Статистика за сегодня",
-    "stats.taken": "Сделано перерывов:",
-    "stats.skipped": "Пропущено перерывов:",
-    "stats.work": "Время работы:"
+    "stats.title": "Сегодня",
+    "stats.streak": "дней подряд",
+    "stats.best": "Рекорд",
+    "stats.taken": "Сделано",
+    "stats.skipped": "Пропущено",
+    "stats.snoozed": "Отложено",
+    "stats.balance": "Баланс времени",
+    "stats.work": "Время за экраном",
+    "stats.break": "Время отдыха",
+    "stats.longest": "Макс. сессия",
+    "stats.heatmap": "Пропуски по часам",
+    "stats.snooze_avg": "Среднее откладывание"
   }
 };
 
@@ -86,8 +114,8 @@ window.addEventListener('DOMContentLoaded', async () => {
       applyLanguage(currentLang);
       startUIUpdates();
     }
-  } catch (error) {
-    console.error('Initialization failed:', error);
+  } catch (e) {
+    console.error('Init failed:', e);
   }
 });
 
@@ -100,11 +128,10 @@ function startUIUpdates() {
 function applyLanguage(lang) {
   if (!i18n[lang]) return;
   currentLang = lang;
-
   document.getElementById('current-lang-text').textContent = lang === 'en' ? 'English' : 'Русский';
   document.querySelectorAll('.select-option').forEach(el => {
-    const isSelected = el.textContent.trim().toLowerCase() === (lang === 'en' ? 'english' : 'русский');
-    el.classList.toggle('selected', isSelected);
+    const isSel = el.textContent.trim().toLowerCase() === (lang === 'en' ? 'english' : 'русский');
+    el.classList.toggle('selected', isSel);
   });
   document.getElementById('lang-options').classList.add('hidden');
   applyTranslations();
@@ -113,46 +140,43 @@ function applyLanguage(lang) {
 function applyTranslations() {
   document.querySelectorAll('[data-i18n]').forEach(el => {
     const key = el.getAttribute('data-i18n');
-    const translation = i18n[currentLang]?.[key];
-    if (translation === undefined) return;
-
-    if (translation.includes('<br>')) {
-      el.innerHTML = translation;
-    } else {
-      el.textContent = translation;
-    }
+    const t = i18n[currentLang]?.[key];
+    if (t === undefined) return;
+    el.textContent = t;
   });
 }
 
 function updateButtonTexts() {
   const btnPause = document.getElementById('btn-pause');
   const btnBreak = document.getElementById('btn-break');
+  const btnSnooze = document.getElementById('btn-snooze');
   const label = document.getElementById('state-label');
 
   if (currentState === 'paused') {
     label.setAttribute('data-i18n', 'state.paused');
     btnPause.setAttribute('data-i18n', 'btn.resume');
     btnBreak.setAttribute('data-i18n', 'btn.break');
+    btnSnooze.classList.add('hidden');
   } else if (currentState === 'pre-break') {
     label.setAttribute('data-i18n', 'state.prebreak');
     btnPause.setAttribute('data-i18n', 'btn.pause');
     btnBreak.setAttribute('data-i18n', 'btn.skip');
+    btnSnooze.classList.remove('hidden');
   } else {
     label.setAttribute('data-i18n', 'state.work');
     btnPause.setAttribute('data-i18n', 'btn.pause');
     btnBreak.setAttribute('data-i18n', 'btn.break');
+    btnSnooze.classList.add('hidden');
   }
   applyTranslations();
 }
 
 async function selectLanguage(lang) {
-  try {
-    await window.go.main.App.SetLanguage(lang);
-    document.getElementById('welcome-screen').classList.add('hidden');
-    document.getElementById('dashboard').classList.remove('hidden');
-    applyLanguage(lang);
-    startUIUpdates();
-  } catch (error) { console.error('Failed to select language:', error); }
+  await window.go.main.App.SetLanguage(lang);
+  document.getElementById('welcome-screen').classList.add('hidden');
+  document.getElementById('dashboard').classList.remove('hidden');
+  applyLanguage(lang);
+  startUIUpdates();
 }
 
 function toggleLangDropdown() {
@@ -160,15 +184,13 @@ function toggleLangDropdown() {
 }
 
 async function selectLangOption(lang) {
-  try {
-    await window.go.main.App.SetLanguage(lang);
-    applyLanguage(lang);
-  } catch (error) { console.error('Failed to change language:', error); }
+  await window.go.main.App.SetLanguage(lang);
+  applyLanguage(lang);
 }
 
 document.addEventListener('click', (e) => {
-  const dropdown = document.getElementById('lang-dropdown');
-  if (dropdown && !dropdown.contains(e.target)) {
+  const dd = document.getElementById('lang-dropdown');
+  if (dd && !dd.contains(e.target)) {
     document.getElementById('lang-options').classList.add('hidden');
   }
 });
@@ -178,7 +200,7 @@ window.addEventListener('keydown', async (e) => {
   const now = Date.now();
   if (now - lastEscTime < ESC_DOUBLE_PRESS_DELAY) {
     lastEscTime = 0;
-    try { await window.go.main.App.SkipBreak(); } catch (error) {}
+    try { await window.go.main.App.SkipBreak(); } catch (_) {}
   } else {
     lastEscTime = now;
   }
@@ -198,16 +220,14 @@ function playBeep() {
     gain.connect(audioCtx.destination);
     osc.start();
     osc.stop(audioCtx.currentTime + 0.5);
-  } catch (error) {}
+  } catch (_) {}
 }
 
 async function updateUI() {
   if (isSettingsOpen || isStatsOpen || isUpdatingUI) return;
-  const welcomeScreen = document.getElementById('welcome-screen');
-  if (!welcomeScreen.classList.contains('hidden')) return;
+  if (!document.getElementById('welcome-screen').classList.contains('hidden')) return;
 
   isUpdatingUI = true;
-
   try {
     const ns = await window.go.main.App.GetRemaining();
     currentState = await window.go.main.App.GetState();
@@ -233,7 +253,7 @@ async function updateUI() {
       startAnimation();
     } else if (currentState !== 'break' && isOverlayActive) {
       isOverlayActive = false;
-      document.body.style.background = '#1e1e1e';
+      document.body.style.background = '#141414';
       dashboard.classList.remove('hidden');
       document.getElementById('overlay').classList.add('hidden');
       document.getElementById('distance-mode').classList.add('hidden');
@@ -243,16 +263,19 @@ async function updateUI() {
     const totalSecs = Math.max(0, Math.ceil(ns / 1_000_000_000));
 
     if (!isOverlayActive) {
-      const minutes = Math.floor(totalSecs / 60).toString().padStart(2, '0');
-      const seconds = (totalSecs % 60).toString().padStart(2, '0');
-      document.getElementById('timer').textContent = `${minutes}:${seconds}`;
+      const m = Math.floor(totalSecs / 60).toString().padStart(2, '0');
+      const s = (totalSecs % 60).toString().padStart(2, '0');
+      document.getElementById('timer').textContent = `${m}:${s}`;
 
-      const expectedLabel = currentState === 'paused' ? 'state.paused' : currentState === 'pre-break' ? 'state.prebreak' : 'state.work';
-      if (document.getElementById('state-label').getAttribute('data-i18n') !== expectedLabel) {
+      const expected = currentState === 'paused' ? 'state.paused'
+        : currentState === 'pre-break' ? 'state.prebreak' : 'state.work';
+
+      if (document.getElementById('state-label').getAttribute('data-i18n') !== expected) {
         updateButtonTexts();
       }
     } else {
-      if (totalSecs > 10) {
+      const phase2Threshold = 10;
+      if (totalSecs > phase2Threshold) {
         document.getElementById('break-timer').textContent = totalSecs;
         document.getElementById('overlay').classList.remove('hidden');
         document.getElementById('distance-mode').classList.add('hidden');
@@ -262,8 +285,8 @@ async function updateUI() {
         document.getElementById('distance-timer').textContent = totalSecs;
       }
     }
-  } catch (error) {
-    console.error('Failed to update UI:', error);
+  } catch (e) {
+    console.error('updateUI failed:', e);
   } finally {
     isUpdatingUI = false;
   }
@@ -290,10 +313,10 @@ function startAnimation() {
     const x = canvas.width / 2 + Math.sin(t) * (canvas.width / 3);
     const y = canvas.height / 2 + Math.sin(t * 2) * (canvas.height / 3);
     ctx.shadowBlur = 20;
-    ctx.shadowColor = '#4CAF50';
-    ctx.fillStyle = '#8BC34A';
+    ctx.shadowColor = '#10b981';
+    ctx.fillStyle = '#10b981';
     ctx.beginPath();
-    ctx.arc(x, y, 25, 0, Math.PI * 2);
+    ctx.arc(x, y, 20, 0, Math.PI * 2);
     ctx.fill();
     animationFrameId = requestAnimationFrame(animate);
   }
@@ -313,112 +336,163 @@ function stopAnimation() {
 }
 
 async function toggleSettings() {
+  if (isStatsOpen) await toggleStats();
   isSettingsOpen = !isSettingsOpen;
-  if (isSettingsOpen && isStatsOpen) toggleStats(); // Закрываем статистику, если открыты настройки
-
   const dashboard = document.getElementById('dashboard');
   const settings = document.getElementById('settings-view');
 
-  try {
-    if (isSettingsOpen) {
-      const s = await window.go.main.App.GetSettings();
-      document.getElementById('set-work').value = s.workMin;
-      document.getElementById('set-break').value = s.breakSec;
-      document.getElementById('set-afk').value = s.afkMin;
-
-      const isAutostart = await window.go.main.App.IsAutostartEnabled();
-      document.getElementById('set-autostart').checked = isAutostart;
-
-      dashboard.classList.add('hidden');
-      settings.classList.remove('hidden');
-      await window.go.main.App.ResizeWindow(320, 340);
-    } else {
-      dashboard.classList.remove('hidden');
-      settings.classList.add('hidden');
-      document.getElementById('lang-options').classList.add('hidden');
-      await window.go.main.App.ResizeWindow(320, 240);
-    }
-  } catch (error) { console.error('Failed to toggle settings:', error); }
+  if (isSettingsOpen) {
+    const s = await window.go.main.App.GetSettings();
+    document.getElementById('set-work').value = s.workMin;
+    document.getElementById('set-break').value = s.breakSec;
+    document.getElementById('set-afk').value = s.afkMin;
+    document.getElementById('set-autostart').checked = await window.go.main.App.IsAutostartEnabled();
+    document.querySelectorAll('input[name="break-mode"]').forEach(r => {
+      r.checked = r.value === s.breakMode;
+    });
+    dashboard.classList.add('hidden');
+    settings.classList.remove('hidden');
+    await window.go.main.App.ResizeWindow(320, 420);
+  } else {
+    dashboard.classList.remove('hidden');
+    settings.classList.add('hidden');
+    document.getElementById('lang-options').classList.add('hidden');
+    await window.go.main.App.ResizeWindow(320, 240);
+  }
 }
 
 async function toggleStats() {
+  if (isSettingsOpen) await toggleSettings();
   isStatsOpen = !isStatsOpen;
-  if (isStatsOpen && isSettingsOpen) toggleSettings(); // Закрываем настройки, если открыта статистика
-
   const dashboard = document.getElementById('dashboard');
-  const statsView = document.getElementById('stats-view');
+  const stats = document.getElementById('stats-view');
 
+  if (isStatsOpen) {
+    await refreshStats();
+    dashboard.classList.add('hidden');
+    stats.classList.remove('hidden');
+    await window.go.main.App.ResizeWindow(340, 560);
+  } else {
+    dashboard.classList.remove('hidden');
+    stats.classList.add('hidden');
+    await window.go.main.App.ResizeWindow(320, 240);
+  }
+}
+
+function fmtTime(totalSecs) {
+  const h = Math.floor(totalSecs / 3600);
+  const m = Math.floor((totalSecs % 3600) / 60);
+  const s = totalSecs % 60;
+  if (h > 0) return `${h}h ${m}m`;
+  if (m > 0) return `${m}m ${s}s`;
+  return `${s}s`;
+}
+
+function fmtDuration(secs) {
+  const h = Math.floor(secs / 3600);
+  const m = Math.floor((secs % 3600) / 60);
+  return h > 0 ? `${h}h ${m}m` : `${m}m`;
+}
+
+async function refreshStats() {
   try {
-    if (isStatsOpen) {
-      const s = await window.go.main.App.GetTodayStats();
-      document.getElementById('stat-taken').textContent = s.breaksTaken;
-      document.getElementById('stat-skipped').textContent = s.breaksSkipped;
+    const s = await window.go.main.App.GetTodayStats();
 
-      const hours = Math.floor(s.workSeconds / 3600);
-      const mins = Math.floor((s.workSeconds % 3600) / 60);
-      document.getElementById('stat-work').textContent = `${hours}h ${mins}m`;
+    // Compliance circle
+    const circle = document.getElementById('circle-progress');
+    circle.style.setProperty('--pct', `${s.compliance}%`);
+    document.getElementById('circle-inner').textContent = `${s.compliance}%`;
 
-      dashboard.classList.add('hidden');
-      statsView.classList.remove('hidden');
-      await window.go.main.App.ResizeWindow(320, 300);
-    } else {
-      dashboard.classList.remove('hidden');
-      statsView.classList.add('hidden');
-      await window.go.main.App.ResizeWindow(320, 240);
+    // Streak
+    document.getElementById('stat-streak').textContent = s.streak;
+    document.getElementById('stat-best-streak').textContent = s.longestStreak;
+
+    // Counts
+    document.getElementById('stat-taken').textContent = s.breaksTaken;
+    document.getElementById('stat-skipped').textContent = s.breaksSkipped;
+    document.getElementById('stat-snoozed').textContent = s.breaksSnoozed;
+
+    // Time balance
+    document.getElementById('stat-work').textContent = fmtTime(s.workSeconds);
+    document.getElementById('stat-break').textContent = fmtTime(s.breakSeconds);
+    document.getElementById('stat-longest').textContent = fmtDuration(s.longestSession);
+    document.getElementById('stat-snooze-avg').textContent = fmtTime(s.avgSnooze);
+
+    // Heatmap
+    const heatmap = document.getElementById('heatmap');
+    heatmap.innerHTML = '';
+    const counts = Object.values(s.skippedByHour || {});
+    const max = Math.max(1, ...counts);
+    for (let h = 0; h < 24; h++) {
+      const key = String(h).padStart(2, '0');
+      const count = s.skippedByHour[key] || 0;
+      const cell = document.createElement('div');
+      cell.className = 'heatmap-cell';
+      if (count > 0) {
+        const intensity = 0.25 + (count / max) * 0.75;
+        cell.style.background = `rgba(239, 68, 68, ${intensity})`;
+      }
+      cell.title = `${key}:00 — ${count}`;
+      heatmap.appendChild(cell);
     }
-  } catch (error) { console.error('Failed to toggle stats:', error); }
+  } catch (e) {
+    console.error('refreshStats failed:', e);
+  }
 }
 
 async function toggleAutostart() {
-  const checkbox = document.getElementById('set-autostart');
-  checkbox.checked = !checkbox.checked;
-  try {
-    await window.go.main.App.SetAutostart(checkbox.checked);
-  } catch (error) { console.error('Failed to toggle autostart:', error); }
+  const cb = document.getElementById('set-autostart');
+  cb.checked = !cb.checked;
+  await window.go.main.App.SetAutostart(cb.checked);
 }
 
 async function saveSettings() {
   const workTime = Number(document.getElementById('set-work').value);
   const breakTime = Number(document.getElementById('set-break').value);
   const afkThreshold = Number(document.getElementById('set-afk').value);
+  const modeEl = document.querySelector('input[name="break-mode"]:checked');
+  const breakMode = modeEl ? modeEl.value : 'fullscreen';
 
-  const isValid = Number.isInteger(workTime) && workTime >= 1 &&
-                  Number.isInteger(breakTime) && breakTime >= 1 &&
-                  Number.isInteger(afkThreshold) && afkThreshold >= 0;
-
-  if (!isValid) {
+  const valid = Number.isInteger(workTime) && workTime >= 1 &&
+                Number.isInteger(breakTime) && breakTime >= 1 &&
+                Number.isInteger(afkThreshold) && afkThreshold >= 0;
+  if (!valid) {
     alert(i18n[currentLang]['settings.invalid']);
     return;
   }
-
-  try {
-    await window.go.main.App.SaveSettings(workTime, breakTime, afkThreshold);
-    await toggleSettings();
-  } catch (error) { console.error('Failed to save settings:', error); }
+  await window.go.main.App.SaveSettings(workTime, breakTime, afkThreshold, breakMode);
+  await toggleSettings();
 }
 
 async function togglePause() {
   try {
     if (currentState === 'paused') await window.go.main.App.Resume();
     else await window.go.main.App.Pause(30);
-  } catch (error) {}
+  } catch (_) {}
 }
 
 async function toggleBreak() {
   try {
-    if (currentState === 'break' || currentState === 'pre-break') await window.go.main.App.SkipBreak();
-    else await window.go.main.App.StartBreak();
-  } catch (error) {}
+    if (currentState === 'break' || currentState === 'pre-break') {
+      await window.go.main.App.SkipBreak();
+    } else {
+      await window.go.main.App.StartBreak();
+    }
+  } catch (_) {}
 }
 
 async function skipWork() {
-  try { await window.go.main.App.SkipWorkPhase(); } catch (error) {}
+  try { await window.go.main.App.SkipWorkPhase(); } catch (_) {}
+}
+
+async function snoozeBreak() {
+  try { await window.go.main.App.Snooze(5); } catch (_) {}
 }
 
 async function resetTimer() {
-  try { await window.go.main.App.Reset(); } catch (error) {}
+  try { await window.go.main.App.Reset(); } catch (_) {}
 }
 
 async function quitApp() {
-  try { await window.go.main.App.Quit(); } catch (error) {}
+  try { await window.go.main.App.Quit(); } catch (_) {}
 }

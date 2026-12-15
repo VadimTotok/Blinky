@@ -69,6 +69,16 @@ func (a *App) SetAutostart(enabled bool) error {
 	return err
 }
 
+func (a *App) GetBreakMode() string {
+	return config.LoadOrDefault().BreakMode
+}
+
+func (a *App) SetBreakMode(mode string) {
+	cfg := config.LoadOrDefault()
+	cfg.BreakMode = mode
+	_ = config.Save(cfg)
+}
+
 func (a *App) GetRemaining() int64 { return int64(a.engine.Remaining()) }
 func (a *App) GetState() string    { return a.engine.State().String() }
 
@@ -81,12 +91,13 @@ func (a *App) StartBreak() {
 	_ = a.engine.ForceBreak(cfg.Timer.ShortBreakDuration)
 }
 
-func (a *App) SkipWorkPhase() {
-	_ = a.engine.ForcePreBreak()
+func (a *App) SkipWorkPhase() { _ = a.engine.ForcePreBreak() }
+func (a *App) SkipBreak()     { _ = a.engine.SkipBreak() }
+func (a *App) Snooze(minutes int) {
+	_ = a.engine.Snooze(time.Duration(minutes) * time.Minute)
 }
 
-func (a *App) SkipBreak() { _ = a.engine.SkipBreak() }
-func (a *App) Quit()      { runtime.Quit(a.ctx) }
+func (a *App) Quit() { runtime.Quit(a.ctx) }
 
 func (a *App) ResizeWindow(width, height int) {
 	if a.ctx != nil {
@@ -94,31 +105,28 @@ func (a *App) ResizeWindow(width, height int) {
 	}
 }
 
-func (a *App) GetSettings() map[string]int {
+func (a *App) GetSettings() map[string]interface{} {
 	cfg := config.LoadOrDefault()
-	return map[string]int{
-		"workMin":  int(cfg.Timer.WorkDuration.Minutes()),
-		"breakSec": int(cfg.Timer.ShortBreakDuration.Seconds()),
-		"afkMin":   int(cfg.Timer.AFKThreshold.Minutes()),
+	return map[string]interface{}{
+		"workMin":   int(cfg.Timer.WorkDuration.Minutes()),
+		"breakSec":  int(cfg.Timer.ShortBreakDuration.Seconds()),
+		"afkMin":    int(cfg.Timer.AFKThreshold.Minutes()),
+		"breakMode": cfg.BreakMode,
 	}
 }
 
-func (a *App) SaveSettings(workMin, breakSec, afkMin int) {
+func (a *App) SaveSettings(workMin, breakSec, afkMin int, breakMode string) {
 	cfg := config.LoadOrDefault()
 	cfg.Timer.WorkDuration = time.Duration(workMin) * time.Minute
 	cfg.Timer.ShortBreakDuration = time.Duration(breakSec) * time.Second
 	cfg.Timer.AFKThreshold = time.Duration(afkMin) * time.Minute
+	cfg.BreakMode = breakMode
 	_ = config.Save(cfg)
 	_ = a.engine.Reset()
 }
 
-func (a *App) GetTodayStats() map[string]int {
-	today := a.tracker.GetToday()
-	return map[string]int{
-		"breaksTaken":   today.BreaksTaken,
-		"breaksSkipped": today.BreaksSkipped,
-		"workSeconds":   today.WorkSeconds,
-	}
+func (a *App) GetTodayStats() map[string]interface{} {
+	return a.tracker.GetSummary()
 }
 
 func main() {
@@ -132,7 +140,6 @@ func main() {
 		DisplayName: "Blinky Eye Care",
 		Exec:        []string{exePath},
 	}
-
 	if cfg.Autostart && !autoApp.IsEnabled() {
 		_ = autoApp.Enable()
 	}
@@ -144,27 +151,18 @@ func main() {
 	defer cancel()
 
 	go func() {
-		stateCh := make(chan core.State, 10)
-		unsub := eng.Subscribe(stateCh)
-		defer unsub()
-
-		lastState := eng.State()
-		ticker := time.NewTicker(1 * time.Second)
-		defer ticker.Stop()
-
 		for {
 			select {
 			case <-ctx.Done():
 				return
-			case newState := <-stateCh:
-				if lastState == core.StateBreak && newState == core.StateWorking {
-					tracker.RecordBreak(false)
-				}
-				lastState = newState
-
-			case <-ticker.C:
-				if eng.State() == core.StateWorking {
-					tracker.AddWorkTime(1)
+			case ev := <-eng.Events():
+				switch ev.Kind {
+				case "complete":
+					tracker.RecordBreakComplete()
+				case "skip":
+					tracker.RecordBreakSkipped()
+				case "snooze":
+					tracker.RecordSnooze(ev.Duration)
 				}
 			}
 		}
@@ -194,27 +192,44 @@ func main() {
 				isPreBreak := state == core.StatePreBreak
 				isBreak := state == core.StateBreak
 
+				switch state {
+				case core.StateWorking:
+					tracker.TickWork()
+				case core.StateBreak:
+					tracker.TickBreak()
+				}
+
 				if isPreBreak && !wasPreBreak {
 					runtime.SendNotification(app.ctx, runtime.NotificationOptions{
 						Title: "Blinky",
-						Body:  "Take a break in 10 seconds. / Перерыв через 10 секунд.",
+						Body:  "Take a break in 10 seconds.",
 					})
 				}
 
 				if isBreak && !wasBreak {
+					mode := config.LoadOrDefault().BreakMode
 					runtime.WindowShow(app.ctx)
 					runtime.WindowUnminimise(app.ctx)
 					runtime.WindowSetAlwaysOnTop(app.ctx, true)
 
-					go func() {
-						time.Sleep(150 * time.Millisecond)
-						if err := wm.ForceFocusAndFullscreen("Blinky", "blinky"); err != nil {
-							log.Printf("wm focus: %v", err)
-							runtime.WindowFullscreen(app.ctx)
-						}
-					}()
+					if mode == "compact" {
+						runtime.WindowSetSize(app.ctx, 420, 420)
+					} else {
+						go func() {
+							time.Sleep(150 * time.Millisecond)
+							if err := wm.ForceFocusAndFullscreen("Blinky", "blinky"); err != nil {
+								log.Printf("wm focus: %v", err)
+								runtime.WindowFullscreen(app.ctx)
+							}
+						}()
+					}
 				} else if !isBreak && wasBreak {
-					runtime.WindowUnfullscreen(app.ctx)
+					mode := config.LoadOrDefault().BreakMode
+					if mode == "compact" {
+						runtime.WindowSetSize(app.ctx, 320, 240)
+					} else {
+						runtime.WindowUnfullscreen(app.ctx)
+					}
 					runtime.WindowSetAlwaysOnTop(app.ctx, false)
 				}
 
@@ -225,23 +240,19 @@ func main() {
 	}()
 
 	err := wails.Run(&options.App{
-		Title:  "Blinky",
-		Width:  320,
-		Height: 240,
-		AssetServer: &assetserver.Options{
-			Assets: assets,
-		},
-		BackgroundColour:  &options.RGBA{R: 10, G: 10, B: 10, A: 255},
+		Title:             "Blinky",
+		Width:             320,
+		Height:            240,
+		AssetServer:       &assetserver.Options{Assets: assets},
+		BackgroundColour:  &options.RGBA{R: 20, G: 20, B: 20, A: 255},
 		Frameless:         true,
 		AlwaysOnTop:       false,
 		DisableResize:     false,
 		StartHidden:       false,
 		HideWindowOnClose: false,
 		OnStartup:         app.startup,
-		Linux: &linux.Options{
-			ProgramName: "blinky",
-		},
-		Bind: []interface{}{app},
+		Linux:             &linux.Options{ProgramName: "blinky"},
+		Bind:              []interface{}{app},
 	})
 	if err != nil {
 		log.Fatal(err)

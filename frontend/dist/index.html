@@ -8,7 +8,6 @@
 </head>
 <body>
 
-<!-- Welcome screen -->
 <div id="welcome-screen" class="welcome-overlay hidden">
   <h2>Welcome / Добро пожаловать</h2>
   <div class="warning-box" data-i18n="welcome.autostart_warning">
@@ -18,109 +17,178 @@
   <button class="lang-btn" onclick="selectLanguage('ru')">Русский</button>
 </div>
 
-<!-- Main dashboard -->
 <div id="dashboard" class="dashboard hidden">
   <div class="titlebar">
-    <span>Blinky</span>
+    <span class="title">Blinky</span>
     <div class="win-controls">
-      <button class="win-btn" onclick="toggleStats()" title="Stats">📊</button>
-      <button class="win-btn" onclick="toggleSettings()" title="Settings">⚙</button>
+      <button class="win-btn" onclick="toggleStats()" title="Stats">
+        <svg width="14" height="14" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none">
+          <path d="M18 20V10M12 20V4M6 20v-6"/>
+        </svg>
+      </button>
+      <button class="win-btn" onclick="toggleSettings()" title="Settings">
+        <svg width="14" height="14" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none">
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+        </svg>
+      </button>
       <button class="win-btn close" onclick="quitApp()" title="Close">×</button>
     </div>
   </div>
   <div class="content">
-    <div id="state-label" data-i18n="state.work">WORK</div>
-    <h1 id="timer">--:--</h1>
+    <div id="state-label" class="state-label" data-i18n="state.work">WORK</div>
+    <div id="timer" class="timer">--:--</div>
     <div class="buttons">
-      <button id="btn-pause" onclick="togglePause()" data-i18n="btn.pause">Pause</button>
-      <button id="btn-reset" onclick="resetTimer()" data-i18n="btn.reset">Reset</button>
-      <button id="btn-skip-work" onclick="skipWork()" title="Skip to break">⏩</button>
-      <button id="btn-break" class="primary" onclick="toggleBreak()" data-i18n="btn.break">Break</button>
+      <button id="btn-pause" class="btn" onclick="togglePause()" data-i18n="btn.pause">Pause</button>
+      <button id="btn-reset" class="btn" onclick="resetTimer()" data-i18n="btn.reset">Reset</button>
+      <button id="btn-snooze" class="btn hidden" onclick="snoozeBreak()" data-i18n="btn.snooze">Snooze 5m</button>
+      <button id="btn-break" class="btn primary" onclick="toggleBreak()" data-i18n="btn.break">Break</button>
     </div>
   </div>
 </div>
 
-<!-- Settings View -->
-<div id="settings-view" class="settings-view hidden">
-  <label>
-    <span data-i18n="settings.lang">Language:</span>
-    <div class="custom-select" id="lang-dropdown">
-      <div class="select-trigger" onclick="toggleLangDropdown()">
-        <span id="current-lang-text">English</span>
-        <span style="font-size: 10px;">▼</span>
+<div id="settings-view" class="view hidden">
+  <div class="view-header">
+    <span data-i18n="settings.title">Settings</span>
+    <button class="win-btn close" onclick="toggleSettings()">×</button>
+  </div>
+  <div class="view-body">
+    <label class="row">
+      <span data-i18n="settings.lang">Language</span>
+      <div class="custom-select" id="lang-dropdown">
+        <div class="select-trigger" onclick="toggleLangDropdown()">
+          <span id="current-lang-text">English</span>
+          <span class="caret">▾</span>
+        </div>
+        <div class="select-options hidden" id="lang-options">
+          <div class="select-option" onclick="selectLangOption('en')">English</div>
+          <div class="select-option" onclick="selectLangOption('ru')">Русский</div>
+        </div>
       </div>
-      <div class="select-options hidden" id="lang-options">
-        <div class="select-option" onclick="selectLangOption('en')">English</div>
-        <div class="select-option" onclick="selectLangOption('ru')">Русский</div>
+    </label>
+
+    <label class="row">
+      <span data-i18n="settings.work">Work time (min)</span>
+      <input type="number" id="set-work" value="20" min="1" step="1">
+    </label>
+
+    <label class="row">
+      <span data-i18n="settings.break">Break time (sec)</span>
+      <input type="number" id="set-break" value="20" min="1" step="1">
+    </label>
+
+    <label class="row">
+      <span data-i18n="settings.afk">AFK threshold (min)</span>
+      <input type="number" id="set-afk" value="3" min="0" step="1">
+    </label>
+
+    <div class="row section">
+      <span data-i18n="settings.break_mode">Break display</span>
+    </div>
+    <div class="radio-group">
+      <label class="radio">
+        <input type="radio" name="break-mode" value="fullscreen">
+        <span data-i18n="settings.break_mode.fullscreen">Fullscreen overlay</span>
+      </label>
+      <label class="radio">
+        <input type="radio" name="break-mode" value="compact">
+        <span data-i18n="settings.break_mode.compact">Compact window</span>
+      </label>
+    </div>
+
+    <div class="checkbox-container" onclick="toggleAutostart()">
+      <input type="checkbox" id="set-autostart">
+      <span data-i18n="settings.autostart">Run at system startup</span>
+    </div>
+
+    <div class="actions">
+      <button class="btn" onclick="toggleSettings()" data-i18n="btn.cancel">Cancel</button>
+      <button class="btn primary" onclick="saveSettings()" data-i18n="btn.save">Save</button>
+    </div>
+  </div>
+</div>
+
+<div id="stats-view" class="view hidden">
+  <div class="view-header">
+    <span data-i18n="stats.title">Today</span>
+    <button class="win-btn close" onclick="toggleStats()" title="Back">×</button>
+  </div>
+  <div class="view-body" id="stats-body">
+
+    <div class="stats-top">
+      <div class="circle-progress" id="circle-progress">
+        <div class="circle-inner" id="circle-inner">0%</div>
+      </div>
+      <div class="streak-box">
+        <div class="streak-num" id="stat-streak">0</div>
+        <div class="streak-label" data-i18n="stats.streak">day streak</div>
+        <div class="streak-best">
+          <span data-i18n="stats.best">Best</span>: <span id="stat-best-streak">0</span>
+        </div>
       </div>
     </div>
-  </label>
 
-  <label>
-    <span data-i18n="settings.work">Work time (min):</span>
-    <input type="number" id="set-work" value="20" min="1" step="1">
-  </label>
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-label" data-i18n="stats.taken">Taken</div>
+        <div class="stat-value green" id="stat-taken">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label" data-i18n="stats.skipped">Skipped</div>
+        <div class="stat-value red" id="stat-skipped">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label" data-i18n="stats.snoozed">Snoozed</div>
+        <div class="stat-value yellow" id="stat-snoozed">0</div>
+      </div>
+    </div>
 
-  <label>
-    <span data-i18n="settings.break">Break time (sec):</span>
-    <input type="number" id="set-break" value="20" min="1" step="1">
-  </label>
+    <div class="section-title" data-i18n="stats.balance">Time balance</div>
+    <div class="stat-list">
+      <div class="stat-line">
+        <span data-i18n="stats.work">Screen time</span>
+        <span id="stat-work">0h 0m</span>
+      </div>
+      <div class="stat-line">
+        <span data-i18n="stats.break">Break time</span>
+        <span id="stat-break">0m 0s</span>
+      </div>
+      <div class="stat-line">
+        <span data-i18n="stats.longest">Longest session</span>
+        <span id="stat-longest">0m</span>
+      </div>
+    </div>
 
-  <label>
-    <span data-i18n="settings.afk">AFK threshold (min):</span>
-    <input type="number" id="set-afk" value="3" min="0" step="1">
-  </label>
+    <div class="section-title" data-i18n="stats.heatmap">Skips by hour</div>
+    <div class="heatmap" id="heatmap"></div>
+    <div class="heatmap-labels">
+      <span>0</span><span>6</span><span>12</span><span>18</span><span>23</span>
+    </div>
 
-  <div class="checkbox-container" onclick="toggleAutostart()">
-    <input type="checkbox" id="set-autostart">
-    <span data-i18n="settings.autostart">Run at system startup</span>
-  </div>
+    <div class="stat-line" style="margin-top: 12px;">
+      <span data-i18n="stats.snooze_avg">Avg snooze</span>
+      <span id="stat-snooze-avg">0m 0s</span>
+    </div>
 
-  <div class="settings-actions">
-    <button class="btn-cancel" onclick="toggleSettings()" data-i18n="btn.cancel">Cancel</button>
-    <button class="btn-save" onclick="saveSettings()" data-i18n="btn.save">Save</button>
-  </div>
-</div>
-
-<!-- Stats View -->
-<div id="stats-view" class="settings-view hidden" style="justify-content: flex-start; padding-top: 40px;">
-  <h2 style="text-align: center; margin-bottom: 20px;" data-i18n="stats.title">Today's Stats</h2>
-
-  <div class="stat-row">
-    <span data-i18n="stats.taken">Breaks taken:</span>
-    <span id="stat-taken" class="stat-value green">0</span>
-  </div>
-
-  <div class="stat-row">
-    <span data-i18n="stats.skipped">Breaks skipped:</span>
-    <span id="stat-skipped" class="stat-value yellow">0</span>
-  </div>
-
-  <div class="stat-row">
-    <span data-i18n="stats.work">Time worked:</span>
-    <span id="stat-work" class="stat-value">0h 0m</span>
-  </div>
-
-  <div class="settings-actions">
-    <button class="btn-cancel" onclick="toggleStats()" data-i18n="btn.cancel">Back</button>
+    <div class="actions">
+      <button class="btn" onclick="toggleStats()" data-i18n="btn.back">Back</button>
+    </div>
   </div>
 </div>
 
-<!-- Break overlay -->
 <div id="overlay" class="hidden">
   <canvas id="overlay-canvas"></canvas>
   <div class="overlay-ui" id="phase1-ui">
-    <h1 id="break-timer">20</h1>
-    <p data-i18n="overlay.phase1">Follow the dot without turning your head</p>
+    <div class="overlay-timer" id="break-timer">20</div>
+    <div class="overlay-hint" data-i18n="overlay.phase1">Follow the dot without turning your head</div>
   </div>
   <div class="skip-hint" data-i18n="overlay.skip">Press Esc twice to skip</div>
 </div>
 
-<!-- Distance focus phase -->
 <div id="distance-mode" class="distance-mode hidden">
-  <h2 data-i18n="overlay.phase2_title">Look into the distance</h2>
-  <p data-i18n="overlay.phase2_desc">Find the furthest object in the room or outside the window.<br>Try to relax your eyes.</p>
-  <h1 id="distance-timer">10</h1>
+  <div class="distance-title" data-i18n="overlay.phase2_title">Look into the distance</div>
+  <div class="distance-desc" data-i18n="overlay.phase2_desc">Find the furthest object in the room or outside the window. Relax your eyes.</div>
+  <div class="overlay-timer" id="distance-timer">10</div>
   <div class="skip-hint" data-i18n="overlay.skip">Press Esc twice to skip</div>
 </div>
 

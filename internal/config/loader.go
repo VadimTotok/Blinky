@@ -13,6 +13,7 @@ import (
 type File struct {
 	Language  string      `yaml:"language"`
 	Autostart bool        `yaml:"autostart"`
+	BreakMode string      `yaml:"break_mode"`
 	Timer     core.Config `yaml:"timer"`
 }
 
@@ -20,6 +21,7 @@ func defaults() File {
 	return File{
 		Language:  "en",
 		Autostart: true,
+		BreakMode: "fullscreen",
 		Timer: core.Config{
 			WorkDuration:       20 * time.Minute,
 			ShortBreakDuration: 20 * time.Second,
@@ -58,14 +60,15 @@ func LoadOrDefault() File {
 	if err != nil {
 		return def
 	}
-
 	var f File
 	if err := yaml.Unmarshal(data, &f); err != nil {
 		return def
 	}
-
 	if f.Language == "" {
 		f.Language = def.Language
+	}
+	if f.BreakMode == "" {
+		f.BreakMode = def.BreakMode
 	}
 	if f.Timer.WorkDuration <= 0 {
 		f.Timer.WorkDuration = def.Timer.WorkDuration

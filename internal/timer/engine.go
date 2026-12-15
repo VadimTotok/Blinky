@@ -15,7 +15,6 @@ type engine struct {
 	remaining time.Duration
 	cfg       core.Config
 	detector  core.ActivityDetector
-	skipped   bool
 
 	timer   *time.Timer
 	timerCh <-chan time.Time
@@ -25,6 +24,9 @@ type engine struct {
 
 	pausedUntil time.Time
 	paused      bool
+
+	shortBreakCounter int
+	events            chan core.BreakEvent
 }
 
 func NewEngine(cfg core.Config, det core.ActivityDetector) core.TimerEngine {
@@ -33,6 +35,18 @@ func NewEngine(cfg core.Config, det core.ActivityDetector) core.TimerEngine {
 		detector:  det,
 		state:     core.StateWorking,
 		prevState: core.StateWorking,
+		events:    make(chan core.BreakEvent, 16),
+	}
+}
+
+func (e *engine) Events() <-chan core.BreakEvent {
+	return e.events
+}
+
+func (e *engine) emitEvent(kind string, d time.Duration) {
+	select {
+	case e.events <- core.BreakEvent{Kind: kind, Duration: d}:
+	default:
 	}
 }
 
@@ -88,8 +102,9 @@ func (e *engine) onTimerFired() {
 	case core.StateWorking:
 		e.enterPreBreakLocked()
 	case core.StatePreBreak:
-		e.enterBreakLocked(e.cfg.ShortBreakDuration)
+		e.enterBreakLocked(e.nextBreakDurationLocked())
 	case core.StateBreak:
+		e.emitEvent("complete", 0)
 		e.enterWorkingLocked()
 	}
 }
@@ -113,7 +128,6 @@ func (e *engine) enterPreBreakLocked() {
 func (e *engine) enterBreakLocked(d time.Duration) {
 	e.state = core.StateBreak
 	e.remaining = d
-	e.skipped = false
 	e.resetTimerLocked(e.remaining)
 	e.notifyLocked()
 }
@@ -139,6 +153,15 @@ func (e *engine) resumeLocked() {
 	e.pausedUntil = time.Time{}
 	e.resetTimerLocked(e.remaining)
 	e.notifyLocked()
+}
+
+func (e *engine) nextBreakDurationLocked() time.Duration {
+	e.shortBreakCounter++
+	if e.cfg.LongBreakEvery > 0 && e.shortBreakCounter >= e.cfg.LongBreakEvery {
+		e.shortBreakCounter = 0
+		return e.cfg.LongBreakDuration
+	}
+	return e.cfg.ShortBreakDuration
 }
 
 func (e *engine) resetTimerLocked(d time.Duration) {
@@ -188,16 +211,23 @@ func (e *engine) SkipBreak() error {
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	if e.state == core.StateBreak || e.state == core.StatePreBreak {
-		e.skipped = true
+		e.emitEvent("skip", 0)
 		e.enterWorkingLocked()
 	}
 	return nil
 }
 
-func (e *engine) WasSkipped() bool {
-	e.mu.RLock()
-	defer e.mu.RUnlock()
-	return e.skipped
+func (e *engine) Snooze(d time.Duration) error {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	if e.state == core.StatePreBreak {
+		e.emitEvent("snooze", d)
+		e.state = core.StateWorking
+		e.remaining = d
+		e.resetTimerLocked(d)
+		e.notifyLocked()
+	}
+	return nil
 }
 
 func (e *engine) ForceBreak(d time.Duration) error {
@@ -206,6 +236,15 @@ func (e *engine) ForceBreak(d time.Duration) error {
 	e.paused = false
 	e.pausedUntil = time.Time{}
 	e.enterBreakLocked(d)
+	return nil
+}
+
+func (e *engine) ForcePreBreak() error {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	e.paused = false
+	e.pausedUntil = time.Time{}
+	e.enterPreBreakLocked()
 	return nil
 }
 
@@ -246,13 +285,4 @@ func (e *engine) notifyLocked() {
 		default:
 		}
 	}
-}
-
-func (e *engine) ForcePreBreak() error {
-	e.mu.Lock()
-	defer e.mu.Unlock()
-	e.paused = false
-	e.pausedUntil = time.Time{}
-	e.enterPreBreakLocked()
-	return nil
 }

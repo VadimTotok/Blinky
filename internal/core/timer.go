@@ -24,9 +24,13 @@ func (s State) String() string {
 		return "break"
 	case StatePaused:
 		return "paused"
-	default:
-		return "unknown"
 	}
+	return "unknown"
+}
+
+type BreakEvent struct {
+	Kind     string // "complete", "skip", "snooze"
+	Duration time.Duration
 }
 
 type TimerEngine interface {
@@ -35,11 +39,13 @@ type TimerEngine interface {
 	Resume() error
 	Reset() error
 	SkipBreak() error
+	Snooze(d time.Duration) error
 	ForceBreak(d time.Duration) error
+	ForcePreBreak() error
 	State() State
 	Remaining() time.Duration
 	Subscribe(ch chan<- State) (unsubscribe func())
-	ForcePreBreak() error
+	Events() <-chan BreakEvent
 }
 
 type Config struct {
